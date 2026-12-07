@@ -15,7 +15,6 @@ public class VideoProcessor {
         this.writer = writer;
     }
 
-    // Returns the largest centroid, or (-1, -1) if nothing is found
     public Coordinate findLargestCentroid(BufferedImage image) {
         List<Group> groups = groupFinder.findConnectedGroups(image);
 
@@ -23,17 +22,46 @@ public class VideoProcessor {
             return new Coordinate(-1, -1);
         }
 
-        // Groups are sorted largest first
-        return groups.get(0).centroid();
+        Group largest = groups.get(0);
+
+        for (Group group : groups) {
+            if (group.size() > largest.size()) {
+                largest = group;
+            }
+        }
+
+        return largest.centroid();
     }
 
     public void process() throws Exception {
+
+        BasketballDistance tracker = new BasketballDistance();
+
         VideoFrame frame = extractor.nextFrame();
 
         while (frame != null) {
+
             Coordinate centroid = findLargestCentroid(frame.image());
-            writer.writeRow(frame.seconds(), centroid);
+
+            double distance;
+
+            if (centroid.x() == -1 || centroid.y() == -1) {
+                distance = tracker.addCoordinate(null);
+            } else {
+                distance = tracker.addCoordinate(centroid);
+            }
+
+            writer.writeRow(
+                    frame.seconds(),
+                    centroid,
+                    distance,
+                    tracker.getTotalDistance()
+            );
+
             frame = extractor.nextFrame();
         }
+
+        System.out.println("Total distance: "
+                + tracker.getTotalDistance() + " pixels");
     }
 }
