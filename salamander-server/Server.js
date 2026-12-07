@@ -57,7 +57,19 @@ app.get("/thumbnail/:filename", (req, res) => {
 });
 
 
+app.get("/api/basketball", (req, res) => {
+    const csvPath = path.join(
+        __dirname, "results", "basketball.csv"
+    );
 
+    if (!fs.existsSync(csvPath)) {
+        return res.status(404).json({
+            error: "Basketball results not found"
+        });
+    }
+
+    res.sendFile(csvPath);
+});
 
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
